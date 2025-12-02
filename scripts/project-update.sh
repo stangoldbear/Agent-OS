@@ -1,18 +1,92 @@
 #!/bin/bash
 
 # =============================================================================
-# Agent OS Project Update Script
-# Updates Agent OS installation in a project
+# Agent OS - Project Update Script
+# =============================================================================
+#
+# PURPOSE:
+#   Updates an existing Agent OS installation in a project by syncing
+#   changes from the base installation (~/agent-os) while preserving
+#   customizations and allowing selective file overwrites.
+#
+# WHAT THIS SCRIPT DOES:
+#   1. Validates that Agent OS is already installed in the project
+#   2. Compares current installation with base installation
+#   3. Updates configuration if settings have changed
+#   4. Re-compiles agent/command files with latest templates
+#   5. Adds new files that don't exist in the project
+#   6. Optionally overwrites existing files based on flags
+#   7. Reports what was updated, added, or skipped
+#
+# UPDATE BEHAVIOR:
+#   - New files: Always added automatically
+#   - Existing files: Skipped by default (preserves customizations)
+#   - Overwrite flags: Allow selective updates of specific file types
+#   - Configuration changes: Re-trigger full recompilation
+#
+# SELECTIVE OVERWRITE OPTIONS:
+#   --overwrite-all
+#       Overwrite ALL existing files (standards, commands, agents)
+#
+#   --overwrite-standards
+#       Overwrite only standards files (agent-os/standards/*)
+#
+#   --overwrite-commands
+#       Overwrite only command files (.claude/commands/ or agent-os/commands/)
+#
+#   --overwrite-agents
+#       Overwrite only agent definition files (.claude/agents/)
+#
+# CONFIGURATION CHANGES:
+#   You can update any configuration option via command-line flags:
+#   --profile, --claude-code-commands, --use-claude-code-subagents,
+#   --standards-as-claude-code-skills, --agent-os-commands
+#
+#   If ANY configuration changes are detected, the script will:
+#   1. Remove old installation files that no longer match the config
+#   2. Recompile all files with the new settings
+#   3. Generate new files as needed
+#
+# USAGE:
+#   # Update with current configuration (add new files only)
+#   ~/agent-os/scripts/project-update.sh
+#
+#   # Update and overwrite all existing files
+#   ~/agent-os/scripts/project-update.sh --overwrite-all
+#
+#   # Update with a different profile
+#   ~/agent-os/scripts/project-update.sh --profile rails
+#
+#   # Change configuration and update
+#   ~/agent-os/scripts/project-update.sh --use-claude-code-subagents false
+#
+#   # Preview changes without applying them
+#   ~/agent-os/scripts/project-update.sh --dry-run
+#
+#   # Force complete reinstallation
+#   ~/agent-os/scripts/project-update.sh --re-install
+#
+# DEPENDENCIES:
+#   - Existing Agent OS installation in current project
+#   - Base Agent OS installation at ~/agent-os
+#   - common-functions.sh (automatically sourced)
+#   - bash 4.0+
+#
+# EXIT CODES:
+#   0 - Success
+#   1 - Error (not installed, invalid config, etc.)
+#
 # =============================================================================
 
-set -e  # Exit on error
+# Exit immediately if any command fails
+set -e
 
-# Get the directory where this script is located
-SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
-BASE_DIR="$HOME/agent-os"
-PROJECT_DIR="$(pwd)"
+# Determine script location and key directory paths
+SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"  # Directory containing this script
+BASE_DIR="$HOME/agent-os"                                        # Base Agent OS installation path
+PROJECT_DIR="$(pwd)"                                            # Current working directory (project root)
 
-# Source common functions
+# Load shared utility functions from the base installation
 source "$SCRIPT_DIR/common-functions.sh"
 
 # -----------------------------------------------------------------------------

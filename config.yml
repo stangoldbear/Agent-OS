@@ -1,3 +1,52 @@
+# =============================================================================
+# Agent OS - Base Installation Configuration
+# =============================================================================
+#
+# This is the main configuration file for your Agent OS base installation.
+# It controls default settings that will be used when installing Agent OS
+# into your projects via project-install.sh.
+#
+# WHAT THIS FILE CONTROLS:
+#   - Version tracking for the base installation
+#   - Default profile to use for new projects
+#   - Claude Code integration settings (commands, subagents, skills)
+#   - Agent OS commands installation (for other AI tools)
+#   - How standards are delivered to AI assistants
+#
+# HOW IT WORKS:
+#   1. These settings serve as defaults for ALL project installations
+#   2. Each setting can be overridden per-project using command-line flags
+#   3. After project installation, each project gets its own config.yml
+#   4. The project-level config.yml stores the settings used for that project
+#
+# KEY CONCEPTS:
+#
+#   Claude Code Commands:
+#     When enabled, installs slash commands in .claude/commands/agent-os/
+#     These are the primary way to interact with Agent OS in Claude Code
+#
+#   Subagents:
+#     When enabled, creates specialized agent definitions in .claude/agents/
+#     Commands delegate to these agents using Claude Code's Task tool
+#     When disabled, commands are compiled as single-agent prompts
+#
+#   Standards as Skills:
+#     When enabled, converts coding standards into Claude Code Skills
+#     Skills are proactively loaded by Claude Code when relevant
+#     When disabled, standards are injected as file references in prompts
+#
+#   Agent OS Commands:
+#     When enabled, installs commands in agent-os/commands/
+#     Use this for Cursor, Windsurf, or other AI coding tools
+#
+# MODIFYING THIS FILE:
+#   - Edit these settings to change your default preferences
+#   - Run project-install.sh in existing projects to use new defaults
+#   - Or override per-project with flags:
+#     ~/agent-os/scripts/project-install.sh --claude-code-commands false
+#
+# =============================================================================
+
 version: 2.1.1
 base_install: true
 

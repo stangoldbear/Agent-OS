@@ -1,18 +1,83 @@
 #!/bin/bash
 
 # =============================================================================
-# Agent OS Create Profile Script
-# Creates a new profile for Agent OS
+# Agent OS - Create Profile Script
+# =============================================================================
+#
+# PURPOSE:
+#   Creates a new custom profile in your base Agent OS installation.
+#   Profiles allow you to customize agent definitions, commands, and
+#   standards for different tech stacks, frameworks, or project types.
+#
+# WHAT THIS SCRIPT DOES:
+#   1. Validates the base Agent OS installation exists
+#   2. Prompts for a profile name (or accepts via --name flag)
+#   3. Creates the profile directory structure in ~/agent-os/profiles/
+#   4. Optionally copies files from an existing profile as a starting point
+#   5. Sets up profile inheritance from another profile
+#   6. Creates a profile-config.yml with inheritance settings
+#
+# PROFILE INHERITANCE:
+#   Profiles can inherit from other profiles, allowing you to:
+#   - Override specific files (agents, commands, standards)
+#   - Exclude inherited files you don't want
+#   - Build specialized profiles on top of generic ones
+#
+#   Example inheritance chain:
+#     default → rails → rails-api
+#
+#   The rails-api profile inherits everything from rails, which inherits
+#   from default, but can override specific files or exclude others.
+#
+# USAGE:
+#   # Interactive mode (prompts for all inputs)
+#   ~/agent-os/scripts/create-profile.sh
+#
+#   # Specify profile name upfront
+#   ~/agent-os/scripts/create-profile.sh --name my-profile
+#
+#   # Create profile with inheritance
+#   ~/agent-os/scripts/create-profile.sh --name rails-api --inherit-from rails
+#
+#   # Create profile by copying existing one
+#   ~/agent-os/scripts/create-profile.sh --name my-custom --copy-from default
+#
+# PROFILE STRUCTURE:
+#   After creation, your profile will be located at:
+#   ~/agent-os/profiles/<profile-name>/
+#   ├── profile-config.yml         # Inheritance configuration
+#   ├── agents/                    # Custom agent definitions
+#   ├── commands/                  # Custom command definitions
+#   ├── standards/                 # Custom coding standards
+#   │   ├── global/
+#   │   ├── frontend/
+#   │   └── backend/
+#   └── workflows/                 # Custom workflow definitions
+#
+# USING YOUR PROFILE:
+#   Once created, install it in a project with:
+#   ~/agent-os/scripts/project-install.sh --profile <profile-name>
+#
+# DEPENDENCIES:
+#   - Base Agent OS installation at ~/agent-os
+#   - common-functions.sh (automatically sourced)
+#   - bash 4.0+
+#
+# EXIT CODES:
+#   0 - Success
+#   1 - Error (invalid name, profile exists, etc.)
+#
 # =============================================================================
 
-set -e  # Exit on error
+# Exit immediately if any command fails
+set -e
 
-# Get the directory where this script is located
-SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
-BASE_DIR="$HOME/agent-os"
-PROFILES_DIR="$BASE_DIR/profiles"
+# Determine script location and key directory paths
+SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"  # Directory containing this script
+BASE_DIR="$HOME/agent-os"                                        # Base Agent OS installation path
+PROFILES_DIR="$BASE_DIR/profiles"                               # Profiles directory
 
-# Source common functions
+# Load shared utility functions from the base installation
 source "$SCRIPT_DIR/common-functions.sh"
 
 # -----------------------------------------------------------------------------

@@ -1,23 +1,68 @@
 #!/bin/bash
 
 # =============================================================================
-# Agent OS Common Functions
-# Shared utilities for Agent OS scripts
+# Agent OS - Common Functions Library
+# =============================================================================
+#
+# PURPOSE:
+#   Shared utility library for all Agent OS installation and management scripts.
+#   This file is sourced by base-install.sh, project-install.sh, project-update.sh,
+#   and create-profile.sh to provide consistent functionality across the system.
+#
+# KEY RESPONSIBILITIES:
+#   1. Output Formatting: Colored console output functions for status, errors, warnings
+#   2. YAML Parsing: Robust parsing of config.yml files without external dependencies
+#   3. File Operations: Directory creation, file copying with dry-run support
+#   4. Profile Management: Profile inheritance resolution and file discovery
+#   5. Template Processing: Compile agent/command files with dynamic content:
+#      - Conditional compilation ({{IF}}, {{UNLESS}} tags)
+#      - Workflow embedding ({{workflows/path}} tags)
+#      - Standards injection ({{standards/pattern}} tags)
+#      - Phase compilation ({{PHASE X:}} tags)
+#   6. Version Management: Version comparison and migration checks
+#   7. Configuration: Config validation and project setup
+#   8. Claude Code Integration: Skill generation from standards files
+#
+# USAGE:
+#   This file should never be executed directly. It is sourced by other scripts:
+#
+#   # In another script:
+#   source ~/agent-os/scripts/common-functions.sh
+#
+#   # Then use any function:
+#   print_success "Installation complete!"
+#   local version=$(get_yaml_value "config.yml" "version" "1.0.0")
+#
+# REQUIRED GLOBAL VARIABLES (set by calling scripts):
+#   BASE_DIR          - Path to ~/agent-os installation
+#   PROJECT_DIR       - Path to current project directory
+#   DRY_RUN          - Set to "true" to simulate operations without making changes
+#   VERBOSE          - Set to "true" to enable detailed output logging
+#
+# DEPENDENCIES:
+#   - bash 4.0+
+#   - Standard Unix utilities: awk, sed, grep, find, perl (for complex replacements)
+#   - Optional: jq or python3 for JSON parsing (has fallbacks)
+#
 # =============================================================================
 
-# Colors for output
-RED='\033[38;2;255;32;86m'
-GREEN='\033[38;2;0;234;179m'
-YELLOW='\033[38;2;255;185;0m'
-BLUE='\033[38;2;0;208;255m'
-PURPLE='\033[38;2;142;81;255m'
-NC='\033[0m' # No Color
+# ANSI color codes for terminal output
+# These use 24-bit RGB color codes for consistent appearance across terminals
+RED='\033[38;2;255;32;86m'      # Bright red for errors
+GREEN='\033[38;2;0;234;179m'    # Bright cyan-green for success
+YELLOW='\033[38;2;255;185;0m'   # Bright amber for warnings
+BLUE='\033[38;2;0;208;255m'     # Bright blue for info/status
+PURPLE='\033[38;2;142;81;255m'  # Bright purple (currently unused)
+NC='\033[0m'                     # No Color - reset to terminal default
 
 # -----------------------------------------------------------------------------
 # Global Variables (set by scripts that source this file)
 # -----------------------------------------------------------------------------
-# These should be set by the calling script:
-# BASE_DIR, PROJECT_DIR, DRY_RUN, VERBOSE
+# These variables MUST be set by the calling script before invoking functions:
+#   BASE_DIR    - Path to the base Agent OS installation (~/agent-os)
+#   PROJECT_DIR - Path to the current project directory
+#   DRY_RUN     - "true" to simulate operations, "false" to execute them
+#   VERBOSE     - "true" to enable verbose logging, "false" for normal output
 
 # -----------------------------------------------------------------------------
 # Output Functions

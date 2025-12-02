@@ -1,18 +1,111 @@
 #!/bin/bash
 
 # =============================================================================
-# Agent OS Project Installation Script
-# Installs Agent OS into a project's codebase
+# Agent OS - Project Installation Script
+# =============================================================================
+#
+# PURPOSE:
+#   Installs Agent OS into a project's codebase by copying and compiling
+#   agent definitions, commands, and standards from the base installation
+#   (~/agent-os) into the current project directory.
+#
+# WHAT THIS SCRIPT DOES:
+#   1. Validates that the base Agent OS installation exists at ~/agent-os
+#   2. Prevents installation into the base installation directory itself
+#   3. Creates the project-local agent-os/ folder structure
+#   4. Copies and compiles standards files from the selected profile
+#   5. Installs Claude Code commands (.claude/commands/agent-os/)
+#   6. Installs Claude Code agents (.claude/agents/agent-os/) if using subagents
+#   7. Generates Claude Code Skills from standards (if enabled)
+#   8. Installs agent-os commands (agent-os/commands/) for non-Claude Code usage
+#   9. Creates a project-specific config file tracking the installation
+#
+# INSTALLATION MODES:
+#   - Fresh Install: Installs Agent OS into a new project
+#   - Re-install: Deletes existing installation and reinstalls from scratch
+#   - Update: Redirects to project-update.sh if already installed
+#
+# CONFIGURATION OPTIONS:
+#   All options can be set via command-line flags or inherited from base config:
+#
+#   --profile NAME
+#       Profile to use (default, rails, django, etc.)
+#       Determines which agent definitions and standards to install
+#
+#   --claude-code-commands BOOL
+#       Install commands for Claude Code (.claude/commands/)
+#       When true, commands are compiled and placed in .claude/commands/agent-os/
+#
+#   --use-claude-code-subagents BOOL
+#       Use multi-agent delegation with Claude Code's Task tool
+#       When true, installs multi-agent commands + static agent definitions
+#       When false, installs single-agent commands with embedded phases
+#
+#   --standards-as-claude-code-skills BOOL
+#       Convert standards files into Claude Code Skills
+#       When true, creates .claude/skills/ entries for each standard
+#       Requires claude-code-commands to be true
+#
+#   --agent-os-commands BOOL
+#       Install commands in agent-os/ folder for use with other AI tools
+#       When true, commands are compiled and placed in agent-os/commands/
+#
+# USAGE:
+#   # Navigate to your project directory
+#   cd /path/to/your/project
+#
+#   # Run the installation script
+#   ~/agent-os/scripts/project-install.sh
+#
+#   # Or with custom options
+#   ~/agent-os/scripts/project-install.sh --profile rails --claude-code-commands true
+#
+#   # Preview what would be installed (dry-run mode)
+#   ~/agent-os/scripts/project-install.sh --dry-run
+#
+#   # Force reinstall (deletes existing installation)
+#   ~/agent-os/scripts/project-install.sh --re-install
+#
+# OUTPUT STRUCTURE:
+#   After installation, your project will contain:
+#
+#   project/
+#   ├── agent-os/                      # Project-local Agent OS installation
+#   │   ├── config.yml                 # Project installation config
+#   │   ├── standards/                 # Coding standards
+#   │   │   ├── global/               # Language-agnostic standards
+#   │   │   ├── frontend/             # Frontend-specific standards
+#   │   │   └── backend/              # Backend-specific standards
+#   │   └── commands/                  # Agent-OS commands (if enabled)
+#   │       ├── plan-product/
+#   │       ├── write-spec/
+#   │       └── implement-tasks/
+#   └── .claude/                       # Claude Code integration (if enabled)
+#       ├── commands/agent-os/         # Slash commands for Claude Code
+#       ├── agents/agent-os/           # Static agent definitions (if subagents enabled)
+#       └── skills/                    # Generated skills (if skills enabled)
+#
+# DEPENDENCIES:
+#   - Base Agent OS installation at ~/agent-os (run base-install.sh first)
+#   - common-functions.sh (automatically sourced from base installation)
+#   - bash 4.0+
+#   - Standard Unix utilities (awk, sed, grep, find, perl)
+#
+# EXIT CODES:
+#   0 - Success
+#   1 - Error (missing base installation, invalid config, etc.)
+#
 # =============================================================================
 
-set -e  # Exit on error
+# Exit immediately if any command fails
+set -e
 
-# Get the directory where this script is located
-SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
-BASE_DIR="$HOME/agent-os"
-PROJECT_DIR="$(pwd)"
+# Determine script location and key directory paths
+SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"  # Directory containing this script
+BASE_DIR="$HOME/agent-os"                                        # Base Agent OS installation path
+PROJECT_DIR="$(pwd)"                                            # Current working directory (project root)
 
-# Source common functions
+# Load shared utility functions from the base installation
 source "$SCRIPT_DIR/common-functions.sh"
 
 # -----------------------------------------------------------------------------
